@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CISO FTE Estimator</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@latest/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@latest/dist/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-right: 10px;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .list-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .list-item-info {
+            flex: 1;
+        }
+
+        .list-item-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .list-item-details {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .badge-current {
+            background: #4facfe;
+            color: white;
+        }
+
+        .badge-future {
+            background: #f093fb;
+            color: white;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-top: 20px;
+        }
+
+        .file-manager {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .file-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+
+        .file-item {
+            padding: 10px;
+            background: white;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .performance-indicator {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .performance-high {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .performance-normal {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .performance-low {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        #reportContent {
+            display: none;
+        }
+
+        @media print {
+            body {
+                background: white;
+            }
+            .no-print {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ CISO FTE Estimator</h1>
+            <p>Comprehensive tool for estimating, costing, and reporting on CISO team FTE requirements</p>
+        </div>
+
+        <div id="alertContainer"></div>
+
+        <!-- Organization Setup -->
+        <div class="card">
+            <h2>Organization Setup</h2>
+            <div class="grid">
+                <div class="input-group">
+                    <label>Organization Name</label>
+                    <input type="text" id="orgName" placeholder="Enter organization name">
+                </div>
+                <div class="input-group">
+                    <label>Current FTE Count</label>
+                    <input type="number" id="currentFtes" placeholder="0" step="0.5" min="0">
+                </div>
+                <div class="input-group">
+                    <label>Average Annual Salary ($)</label>
+                    <input type="number" id="hourlyRate" placeholder="100000" step="1000">
+                </div>
+            </div>
+            <button class="btn" onclick="saveOrganization()">Save Organization Info</button>
+        </div>
+
+        <!-- Functions/Services -->
+        <div class="card">
+            <h2>Functions & Services Catalog</h2>
+            <div class="grid">
+                <div class="input-group">
+                    <label>Function/Service Name</label>
+                    <input type="text" id="functionName" placeholder="e.g., Incident Response">
+                </div>
+                <div class="input-group">
+                    <label>Weekly Hours Required</label>
+                    <input type="number" id="functionHours" placeholder="0" step="0.5" min="0">
+                </div>
+                <div class="input-group">
+                    <label>Status</label>
+                    <select id="functionStatus">
+                        <option value="false">Current Function</option>
+                        <option value="true">Future Function</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn" onclick="addFunction()">Add Function</button>
+
+            <div id="functionsList" style="margin-top: 20px;"></div>
+        </div>
+
+        <!-- Team Members -->
+        <div class="card">
+            <h2>Team Members</h2>
+            <p style="color: #666; margin-bottom: 15px;">
+                <strong>Performance Multiplier Guide:</strong>
+                Athletes (2.0-3.0) | Average (1.0) | Poor Performers (0.25-0.5)
+            </p>
+            <div class="grid">
+                <div class="input-group">
+                    <label>Name</label>
+                    <input type="text" id="memberName" placeholder="e.g., John Doe">
+                </div>
+                <div class="input-group">
+                    <label>Role</label>
+                    <input type="text" id="memberRole" placeholder="e.g., Security Analyst">
+                </div>
+                <div class="input-group">
+                    <label>Performance Multiplier</label>
+                    <input type="number" id="memberPerformance" placeholder="1.0" step="0.25" min="0.25" max="3.0" value="1.0">
+                </div>
+            </div>
+            <button class="btn" onclick="addTeamMember()">Add Team Member</button>
+
+            <div id="teamMembersList" style="margin-top: 20px;"></div>
+        </div>
+
+        <!-- Analytics Dashboard -->
+        <div class="card">
+            <h2>Analytics Dashboard</h2>
+            <div class="stats-grid" id="statsGrid">
+                <!-- Stats will be populated here -->
+            </div>
+
+            <div class="grid">
+                <div class="chart-container">
+                    <canvas id="hoursChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <canvas id="fteChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Management -->
+        <div class="card no-print">
+            <h2>Data Management</h2>
+            <button class="btn" onclick="saveData()">💾 Save Data</button>
+            <button class="btn btn-secondary" onclick="loadDataDialog()">📂 Load Data</button>
+            <button class="btn btn-success" onclick="exportData()">📤 Export JSON</button>
+            <button class="btn btn-secondary" onclick="importDataDialog()">📥 Import JSON</button>
+            <button class="btn btn-success" onclick="generateReport()">📄 Generate PDF Report</button>
+            <button class="btn btn-danger" onclick="resetData()">🔄 Reset All Data</button>
+
+            <div class="file-manager" id="fileManager" style="display: none;">
+                <h3>Saved Files</h3>
+                <div class="file-list" id="fileList"></div>
+            </div>
+        </div>
+
+        <!-- Hidden Report Content -->
+        <div id="reportContent"></div>
+    </div>
+
+    <script>
+        let charts = {};
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            updateDashboard();
+        });
+
+        function showAlert(message, type = 'success') {
+            const container = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            container.appendChild(alert);
+            setTimeout(() => alert.remove(), 3000);
+        }
+
+        async function saveOrganization() {
+            const data = {
+                organization: document.getElementById('orgName').value,
+                current_ftes: parseFloat(document.getElementById('currentFtes').value) || 0,
+                hourly_rate: parseFloat(document.getElementById('hourlyRate').value) || 0
+            };
+
+            const response = await fetch('/api/organization', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                showAlert('Organization information saved!');
+                updateDashboard();
+            }
+        }
+
+        async function addFunction() {
+            const name = document.getElementById('functionName').value;
+            const hours = document.getElementById('functionHours').value;
+            const isFuture = document.getElementById('functionStatus').value === 'true';
+
+            if (!name || !hours) {
+                showAlert('Please fill in all fields', 'error');
+                return;
+            }
+
+            const response = await fetch('/api/function', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({name, weekly_hours: hours, is_future: isFuture})
+            });
+
+            if (response.ok) {
+                showAlert('Function added!');
+                document.getElementById('functionName').value = '';
+                document.getElementById('functionHours').value = '';
+                loadData();
+                updateDashboard();
+            }
+        }
+
+        async function deleteFunction(id) {
+            const response = await fetch(`/api/function/${id}`, {method: 'DELETE'});
+            if (response.ok) {
+                showAlert('Function deleted!');
+                loadData();
+                updateDashboard();
+            }
+        }
+
+        async function addTeamMember() {
+            const name = document.getElementById('memberName').value;
+            const role = document.getElementById('memberRole').value;
+            const performance = document.getElementById('memberPerformance').value;
+
+            if (!name || !role) {
+                showAlert('Please fill in all fields', 'error');
+                return;
+            }
+
+            const response = await fetch('/api/team-member', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({name, role, performance_multiplier: performance})
+            });
+
+            if (response.ok) {
+                showAlert('Team member added!');
+                document.getElementById('memberName').value = '';
+                document.getElementById('memberRole').value = '';
+                document.getElementById('memberPerformance').value = '1.0';
+                loadData();
+                updateDashboard();
+            }
+        }
+
+        async function deleteTeamMember(id) {
+            const response = await fetch(`/api/team-member/${id}`, {method: 'DELETE'});
+            if (response.ok) {
+                showAlert('Team member deleted!');
+                loadData();
+                updateDashboard();
+            }
+        }
+
+        async function loadData() {
+            const response = await fetch('/api/data');
+            const data = await response.json();
+
+            document.getElementById('orgName').value = data.organization || '';
+            document.getElementById('currentFtes').value = data.current_ftes || 0;
+            document.getElementById('hourlyRate').value = data.hourly_rate || 0;
+
+            renderFunctions(data.functions);
+            renderTeamMembers(data.team_members);
+        }
+
+        function renderFunctions(functions) {
+            const container = document.getElementById('functionsList');
+            if (!functions || functions.length === 0) {
+                container.innerHTML = '<p style="color: #999;">No functions added yet.</p>';
+                return;
+            }
+
+            container.innerHTML = functions.map(f => `
+                <div class="list-item">
+                    <div class="list-item-info">
+                        <div class="list-item-title">
+                            ${f.name}
+                            <span class="badge ${f.is_future ? 'badge-future' : 'badge-current'}">
+                                ${f.is_future ? 'Future' : 'Current'}
+                            </span>
+                        </div>
+                        <div class="list-item-details">
+                            ${f.weekly_hours} hours/week
+                        </div>
+                    </div>
+                    <button class="btn btn-danger" onclick="deleteFunction(${f.id})">Delete</button>
+                </div>
+            `).join('');
+        }
+
+        function renderTeamMembers(members) {
+            const container = document.getElementById('teamMembersList');
+            if (!members || members.length === 0) {
+                container.innerHTML = '<p style="color: #999;">No team members added yet.</p>';
+                return;
+            }
+
+            container.innerHTML = members.map(m => {
+                let perfClass = 'performance-normal';
+                let perfLabel = 'Average';
+                if (m.performance_multiplier >= 2.0) {
+                    perfClass = 'performance-high';
+                    perfLabel = 'Athlete';
+                } else if (m.performance_multiplier < 1.0) {
+                    perfClass = 'performance-low';
+                    perfLabel = 'Below Average';
+                }
+
+                return `
+                    <div class="list-item">
+                        <div class="list-item-info">
+                            <div class="list-item-title">${m.name}</div>
+                            <div class="list-item-details">
+                                ${m.role} |
+                                Performance: ${m.performance_multiplier}x
+                                <span class="performance-indicator ${perfClass}">${perfLabel}</span>
+                            </div>
+                        </div>
+                        <button class="btn btn-danger" onclick="deleteTeamMember(${m.id})">Delete</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function updateDashboard() {
+            const response = await fetch('/api/summary');
+            const summary = await response.json();
+
+            const statsGrid = document.getElementById('statsGrid');
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${summary.current_hours}</div>
+                    <div class="stat-label">Current Hours/Week</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${summary.future_hours}</div>
+                    <div class="stat-label">Future Hours/Week</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${summary.current_fte_need}</div>
+                    <div class="stat-label">Current FTE Need</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${summary.future_fte_need}</div>
+                    <div class="stat-label">Future FTE Need</div>
+                </div>
+                <div class="stat-card" style="background: ${summary.current_deficit > 0 ? 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)' : 'linear-gradient(135deg, #30cfd0 0%, #330867 100%)'}">
+                    <div class="stat-value">${Math.abs(summary.current_deficit).toFixed(2)}</div>
+                    <div class="stat-label">${summary.current_deficit > 0 ? 'Current Deficit' : 'Current Surplus'}</div>
+                </div>
+                <div class="stat-card" style="background: ${summary.future_deficit > 0 ? 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)' : 'linear-gradient(135deg, #30cfd0 0%, #330867 100%)'}">
+                    <div class="stat-value">${Math.abs(summary.future_deficit).toFixed(2)}</div>
+                    <div class="stat-label">${summary.future_deficit > 0 ? 'Future Deficit' : 'Future Surplus'}</div>
+                </div>
+            `;
+
+            updateCharts(summary);
+        }
+
+        function updateCharts(summary) {
+            // Hours Chart
+            if (charts.hours) charts.hours.destroy();
+            const hoursCtx = document.getElementById('hoursChart').getContext('2d');
+            charts.hours = new Chart(hoursCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Current', 'Future'],
+                    datasets: [{
+                        label: 'Weekly Hours',
+                        data: [summary.current_hours, summary.future_hours],
+                        backgroundColor: ['#667eea', '#764ba2']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Weekly Hours Comparison'
+                        }
+                    }
+                }
+            });
+
+            // FTE Chart
+            if (charts.fte) charts.fte.destroy();
+            const fteCtx = document.getElementById('fteChart').getContext('2d');
+            charts.fte = new Chart(fteCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Effective FTEs', 'Current Need', 'Future Need'],
+                    datasets: [{
+                        label: 'FTE Count',
+                        data: [summary.effective_ftes, summary.current_fte_need, summary.future_fte_need],
+                        backgroundColor: ['#4facfe', '#f093fb', '#fa709a']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'FTE Analysis'
+                        }
+                    }
+                }
+            });
+        }
+
+        async function saveData() {
+            const filename = prompt('Enter filename:', `fte_data_${new Date().toISOString().split('T')[0]}`);
+            if (!filename) return;
+
+            const response = await fetch('/api/save', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({filename})
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                showAlert(`Data saved as ${result.filename}`);
+            }
+        }
+
+        async function loadDataDialog() {
+            const response = await fetch('/api/files');
+            const data = await response.json();
+
+            const fileManager = document.getElementById('fileManager');
+            const fileList = document.getElementById('fileList');
+
+            if (data.files.length === 0) {
+                showAlert('No saved files found', 'error');
+                return;
+            }
+
+            fileList.innerHTML = data.files.map(f => `
+                <div class="file-item">
+                    <span>${f}</span>
+                    <button class="btn" onclick="loadFile('${f}')">Load</button>
+                </div>
+            `).join('');
+
+            fileManager.style.display = 'block';
+        }
+
+        async function loadFile(filename) {
+            const response = await fetch('/api/load', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({filename})
+            });
+
+            if (response.ok) {
+                showAlert('Data loaded successfully!');
+                loadData();
+                updateDashboard();
+                document.getElementById('fileManager').style.display = 'none';
+            }
+        }
+
+        async function exportData() {
+            const response = await fetch('/api/export');
+            const result = await response.json();
+
+            const blob = new Blob([result.data], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `fte_export_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+
+            showAlert('Data exported!');
+        }
+
+        function importDataDialog() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'application/json';
+            input.onchange = async (e) => {
+                const file = e.target.files[0];
+                const text = await file.text();
+
+                const response = await fetch('/api/import', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({json_data: text})
+                });
+
+                if (response.ok) {
+                    showAlert('Data imported successfully!');
+                    loadData();
+                    updateDashboard();
+                }
+            };
+            input.click();
+        }
+
+        async function resetData() {
+            if (!confirm('Are you sure you want to reset all data? This cannot be undone.')) return;
+
+            const response = await fetch('/api/reset', {method: 'POST'});
+            if (response.ok) {
+                showAlert('All data reset!');
+                loadData();
+                updateDashboard();
+            }
+        }
+
+        async function generateReport() {
+            const dataResponse = await fetch('/api/data');
+            const data = await dataResponse.json();
+
+            const summaryResponse = await fetch('/api/summary');
+            const summary = await summaryResponse.json();
+
+            // Use jsPDF
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            let y = 20;
+
+            // Title
+            doc.setFontSize(24);
+            doc.setTextColor(102, 126, 234);
+            doc.text('CISO FTE Estimation Report', 20, y);
+            y += 15;
+
+            // Organization
+            doc.setFontSize(12);
+            doc.setTextColor(0, 0, 0);
+            doc.text(`Organization: ${data.organization || 'N/A'}`, 20, y);
+            y += 8;
+            doc.text(`Report Date: ${new Date().toLocaleDateString()}`, 20, y);
+            y += 15;
+
+            // Executive Summary
+            doc.setFontSize(16);
+            doc.setTextColor(102, 126, 234);
+            doc.text('Executive Summary', 20, y);
+            y += 10;
+
+            doc.setFontSize(11);
+            doc.setTextColor(0, 0, 0);
+            doc.text(`Current Weekly Hours Required: ${summary.current_hours}`, 20, y);
+            y += 7;
+            doc.text(`Future Weekly Hours Required: ${summary.future_hours}`, 20, y);
+            y += 7;
+            doc.text(`Current FTE Need: ${summary.current_fte_need}`, 20, y);
+            y += 7;
+            doc.text(`Future FTE Need: ${summary.future_fte_need}`, 20, y);
+            y += 7;
+            doc.text(`Effective FTEs: ${summary.effective_ftes}`, 20, y);
+            y += 7;
+            doc.text(`Current Deficit/Surplus: ${summary.current_deficit > 0 ? '-' : '+'}${Math.abs(summary.current_deficit).toFixed(2)} FTEs`, 20, y);
+            y += 7;
+            doc.text(`Future Deficit/Surplus: ${summary.future_deficit > 0 ? '-' : '+'}${Math.abs(summary.future_deficit).toFixed(2)} FTEs`, 20, y);
+            y += 15;
+
+            // Functions
+            if (data.functions && data.functions.length > 0) {
+                doc.setFontSize(16);
+                doc.setTextColor(102, 126, 234);
+                doc.text('Functions & Services', 20, y);
+                y += 10;
+
+                doc.setFontSize(10);
+                doc.setTextColor(0, 0, 0);
+                data.functions.forEach(f => {
+                    if (y > 270) {
+                        doc.addPage();
+                        y = 20;
+                    }
+                    doc.text(`• ${f.name} - ${f.weekly_hours}h/week (${f.is_future ? 'Future' : 'Current'})`, 25, y);
+                    y += 6;
+                });
+                y += 10;
+            }
+
+            // Team Members
+            if (data.team_members && data.team_members.length > 0) {
+                if (y > 240) {
+                    doc.addPage();
+                    y = 20;
+                }
+
+                doc.setFontSize(16);
+                doc.setTextColor(102, 126, 234);
+                doc.text('Team Members', 20, y);
+                y += 10;
+
+                doc.setFontSize(10);
+                doc.setTextColor(0, 0, 0);
+                data.team_members.forEach(m => {
+                    if (y > 270) {
+                        doc.addPage();
+                        y = 20;
+                    }
+                    doc.text(`• ${m.name} - ${m.role} (Performance: ${m.performance_multiplier}x)`, 25, y);
+                    y += 6;
+                });
+            }
+
+            // Recommendations
+            if (y > 200) {
+                doc.addPage();
+                y = 20;
+            } else {
+                y += 15;
+            }
+
+            doc.setFontSize(16);
+            doc.setTextColor(102, 126, 234);
+            doc.text('Recommendations', 20, y);
+            y += 10;
+
+            doc.setFontSize(11);
+            doc.setTextColor(0, 0, 0);
+
+            if (summary.current_deficit > 0) {
+                doc.text(`• Immediate hiring need: ${Math.ceil(summary.current_deficit)} FTEs`, 25, y);
+                y += 7;
+            }
+
+            if (summary.future_deficit > 0) {
+                doc.text(`• Future hiring need: ${Math.ceil(summary.future_deficit)} FTEs`, 25, y);
+                y += 7;
+            }
+
+            doc.text('• Consider outsourcing non-critical functions', 25, y);
+            y += 7;
+            doc.text('• Prioritize hiring high-performance candidates', 25, y);
+            y += 7;
+            doc.text('• Review and optimize current function allocations', 25, y);
+
+            // Save
+            doc.save(`CISO_FTE_Report_${new Date().toISOString().split('T')[0]}.pdf`);
+            showAlert('Report generated successfully!');
+        }
+    </script>
+</body>
+</html>
